@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Study Flair – Notes, Cards, Quizzes & Exams</title>
+<meta name="theme-color" content="#0B121A">
+<meta name="description" content="Turn your curriculum into notes, flashcards, practice questions and timed mock exams. Opens offline, with an AI you run yourself on Colab.">
+<link rel="manifest" href="manifest.json">
+<script src="config.js"></script>
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Study Flair">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#F2F5F8;--surface:#FFFFFF;--ink:#10202C;--muted:#566877;--line:#D3DCE4;--gold:#DDAA45;--gold-ink:#1B1405;--accent:#C8372D;--blue:#2358A8;--ok:#1B7F4B;
+--fd:"Bricolage Grotesque","Segoe UI",Arial,sans-serif;--fb:"DM Sans","Segoe UI",Arial,sans-serif;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B121A;--surface:#131F2D;--ink:#EDF2F7;--muted:#9DADBD;--line:#293E52;--gold:#EBC15E;--accent:#FF6B58;--blue:#7FA8F2;--ok:#5DD39A;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0B121A;--surface:#131F2D;--ink:#EDF2F7;--muted:#9DADBD;--line:#293E52;--gold:#EBC15E;--accent:#FF6B58;--blue:#7FA8F2;--ok:#5DD39A;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--fb)}
+h1,h2,h3{font-family:var(--fd);margin:0;line-height:1.15}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+aside{background:var(--surface);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px}
+.logo{font:800 25px var(--fd);padding:0 8px 4px}.logo em{color:var(--accent);font-style:normal}
+.cs{font-size:12px;color:var(--muted);padding:0 8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nb{display:flex;align-items:center;gap:10px;background:none;border:0;color:var(--muted);padding:10px 12px;border-radius:12px;font:700 15px var(--fb);cursor:pointer;text-align:left;transition:.15s}
+.nb:hover{background:var(--bg);color:var(--ink);transform:translateX(3px)}.nb.on{background:var(--gold);color:var(--gold-ink)}
+.nb i{font-style:normal;font-size:18px;width:22px;text-align:center}
+main{padding:64px 22px 40px;max-width:900px;width:100%}
+.pg{animation:in .3s ease}@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px}
+label{display:block;font-size:13px;color:var(--muted);font-weight:700;margin:0 0 5px}
+textarea,select,input[type=text]{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit;transition:.15s}
+textarea:focus,input:focus,select:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 25%,transparent)}
+textarea{min-height:120px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>.g{flex:1;min-width:140px}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:11px;padding:11px 18px;font:700 15px var(--fb);cursor:pointer;transition:.15s}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.08)}.btn:active{transform:scale(.97)}
+.btn.gold{background:var(--gold);color:var(--gold-ink)}.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}.btn.ok{background:var(--ok);color:#fff}
+.btn:disabled{opacity:.5;cursor:wait}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:18px;text-align:center;color:var(--muted);cursor:pointer;margin:12px 0;transition:.2s}
+.drop:hover,.drop.hot{border-color:var(--gold);color:var(--gold);transform:scale(1.01)}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}.thumbs div{position:relative}.thumbs img{height:64px;border-radius:8px;border:1px solid var(--line)}
+.thumbs b{position:absolute;top:-6px;right:-6px;background:var(--accent);color:#fff;border-radius:50%;width:20px;height:20px;text-align:center;font-size:13px;line-height:20px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.sub{cursor:pointer;margin:0;transition:.2s;position:relative}.sub:hover{transform:translateY(-4px);border-color:var(--gold)}.sub.on{border-color:var(--gold)}
+.sub h3{margin:6px 0}.del{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--muted);cursor:pointer;font-size:16px}
+.chip{display:inline-block;background:var(--gold);color:var(--gold-ink);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin:2px 3px 2px 0}
+.chip.s{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.sec{border-left:4px solid var(--gold);padding-left:14px;margin:0 0 14px;cursor:pointer}
+.sec li{margin:4px 0}.sec .more{display:none}.sec.open .more{display:block;animation:in .25s}
+.sec h3:after{content:" ▾";color:var(--gold);font-size:14px}.sec.open h3:after{content:" ▴"}
+.ex{background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:15px}.ex b{color:var(--gold)}
+.bar{height:8px;background:var(--bg);border-radius:9px;overflow:hidden;margin:10px 0 16px;border:1px solid var(--line)}.bar i{display:block;height:100%;background:var(--gold);transition:width .4s}
+.opt{display:block;width:100%;text-align:left;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;font:inherit;cursor:pointer;transition:.15s}
+.opt:hover:not(:disabled){border-color:var(--gold);transform:translateX(4px)}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 20%,var(--bg))}.opt.wrong{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,var(--bg));animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.why{font-size:15px;color:var(--muted);margin:8px 0}
+.flip{perspective:1000px;height:260px;margin:14px 0;cursor:pointer}
+.in{position:relative;height:100%;transition:transform .55s;transform-style:preserve-3d}.flip.on .in{transform:rotateY(180deg)}
+.fc{position:absolute;inset:0;backface-visibility:hidden;border-radius:20px;border:2px solid var(--gold);background:var(--surface);display:flex;align-items:center;justify-content:center;text-align:center;padding:26px;font:600 21px var(--fd)}
+.fc.b{transform:rotateY(180deg);background:var(--gold);color:var(--gold-ink);font:500 18px var(--fb)}
+.hint{color:var(--muted);font-size:13px;text-align:center}
+.ring{display:block;margin:6px auto}.ring text{font:800 26px var(--fd);fill:var(--gold)}
+.m{padding:10px 14px;border-radius:14px;max-width:88%;white-space:pre-wrap;animation:in .25s}
+.m.u{align-self:flex-end;background:var(--accent);color:#fff}.m.a{align-self:flex-start;background:var(--bg);border:1px solid var(--line)}
+#chat{min-height:240px;max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.empty{color:var(--muted);text-align:center;padding:30px 0}.err{color:var(--accent);font-size:14px;margin-top:10px}
+.timer{font:800 24px var(--fd);color:var(--accent)}.fb{background:var(--bg);border-left:4px solid var(--blue);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:15px}
+.dots span{display:inline-block;animation:bl 1s infinite}.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}@keyframes bl{50%{opacity:.2}}
+#tb{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:12px;z-index:30;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:20px;cursor:pointer;transition:.2s}#tb:hover{transform:rotate(20deg) scale(1.1)}
+#tp{position:fixed;top:calc(60px + env(safe-area-inset-top,0px));right:12px;z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;width:240px;box-shadow:0 10px 30px #0006;animation:in .2s}#tp[hidden]{display:none}
+.sw{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.swb{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:linear-gradient(135deg,var(--c) 50%,var(--c2) 50%);cursor:pointer;transition:.15s}.swb.on{border-color:var(--ink);transform:scale(1.14)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{flex:1;background:none;border:0;color:var(--muted);padding:7px;font:700 13px var(--fb);cursor:pointer}.seg button.on{background:var(--gold);color:var(--gold-ink)}
+.code{margin-top:8px}.code pre{background:#0B121A;color:#EDF2F7;border-radius:10px;padding:12px;overflow-x:auto;margin:0 0 8px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre}
+.q{margin-bottom:16px}.sq{border-left:4px solid var(--gold);padding-left:14px;margin:0 0 20px}
+.opt.sel{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 18%,var(--bg))}
+#ob{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:62px;z-index:30;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:20px;cursor:pointer;transition:.2s}#ob:hover{transform:scale(1.1)}#ob.live{border-color:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 30%,transparent)}
+#op{position:fixed;top:calc(60px + env(safe-area-inset-top,0px));right:12px;z-index:31;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;width:320px;max-width:calc(100vw - 24px);max-height:calc(100vh - 80px);overflow:auto;box-shadow:0 10px 30px #0006;animation:in .2s}#op[hidden]{display:none}
+#op .tg{display:flex;gap:8px;align-items:center;margin:0;color:var(--ink);font-size:14px}#op .tg input{width:auto}
+#op details{margin-top:10px;font-size:13px;color:var(--muted)}#op summary{cursor:pointer;font-weight:700}#op ol{padding-left:18px;margin:6px 0}#op .btn{padding:8px 12px;font-size:13px}
+.hero{background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 24%,var(--surface)),var(--surface) 70%);border:1px solid var(--line);border-radius:22px;padding:26px 24px;margin-bottom:16px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-40px;top:-40px;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--gold) 35%,transparent),transparent 70%);pointer-events:none}
+.hero h1{font-size:clamp(28px,5vw,40px);margin:4px 0 8px}.hero p{margin:0;color:var(--muted);max-width:46ch}.hero .eyebrow{font:700 12px var(--fb);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+.aiS{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;font-size:14px}.aiS i{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}.aiS.on i{background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 25%,transparent)}.aiS .btn{padding:6px 12px;font-size:13px}
+.cont{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border-color:var(--gold)}.cont h2{font-size:22px;margin:4px 0}.cont p{margin:0;color:var(--muted);font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:16px}.stat{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px}.stat b{display:block;font:800 28px var(--fd);color:var(--gold);line-height:1.1}.stat span{font-size:13px;color:var(--muted)}
+.hd{display:flex;align-items:baseline;justify-content:space-between;margin:22px 0 10px}.hd h2{font-size:22px}.hd small{color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}.tile{display:flex;gap:12px;align-items:flex-start;text-align:left;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:14px;font:inherit;cursor:pointer;transition:.2s}.tile:hover{transform:translateY(-3px);border-color:var(--gold)}.tile i{font-style:normal;font-size:24px;line-height:1}.tile b{display:block;font-size:15px}.tile span{font-size:13px;color:var(--muted);line-height:1.35;display:block}
+#pb{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:112px;z-index:30;height:42px;padding:0 14px;border-radius:21px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:700 13px var(--fb);cursor:pointer;transition:.2s}#pb:hover{transform:scale(1.05)}#pb.pro{border-color:var(--ok);color:var(--ok)}
+.pp{margin:0 8px 8px;padding:8px 10px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:12px;color:var(--muted);cursor:pointer;text-align:left}.pp b{color:var(--ink);display:block;font-size:13px}.pp.pro{border-color:var(--ok)}
+.plan{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.plan h2{font-size:20px;margin:6px 0 2px}.plan p{margin:0;color:var(--muted);font-size:14px}.plan.pro{border-color:var(--ok)}.plan.exp{border-color:var(--accent)}.use{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.lk{display:inline-block;margin-top:4px;font-size:12px;font-weight:700;color:var(--gold)}
+#pay{position:fixed;inset:0;z-index:60;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);overflow-y:auto;display:flex;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 14px max(32px,env(safe-area-inset-bottom,0px))}
+.pc{background:var(--surface);border:1px solid var(--line);border-radius:24px;width:100%;max-width:480px;height:fit-content;padding:26px 22px;margin:auto;position:relative;box-shadow:0 20px 60px #0005;animation:in .3s}
+.pc .x{position:absolute;top:12px;right:14px;background:none;border:0;color:var(--muted);font-size:20px;cursor:pointer;padding:6px}
+.pc .eyebrow{font:700 12px var(--fb);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}.pc h1{font-size:clamp(26px,6vw,32px);margin:6px 0 10px}
+.pc code{background:var(--bg);border-radius:6px;padding:1px 6px;font-size:.92em}
+.pr{background:color-mix(in srgb,var(--accent) 14%,var(--bg));border-left:4px solid var(--accent);border-radius:10px;padding:10px 12px;margin:0 0 14px;font-size:15px}
+.price{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 0 12px}.price b{font:800 44px var(--fd);color:var(--gold);line-height:1}.price span{color:var(--muted);font-size:14px}
+.perks{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:6px;font-size:15px}.perks li:before{content:"✓";color:var(--ok);font-weight:800;margin-right:8px}
+.steps{list-style:none;counter-reset:s;padding:0;margin:0 0 14px;display:grid;gap:12px}.steps li{counter-increment:s;display:flex;gap:10px;align-items:flex-start;font-size:15px}.steps li:before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--gold);color:var(--gold-ink);font:800 13px/24px var(--fd);text-align:center}.steps li>div{flex:1;min-width:0}
+.num{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg);border:1px dashed var(--gold);border-radius:12px;padding:8px 8px 8px 14px;margin-top:8px}.num b{font:800 24px var(--fd);letter-spacing:.04em}
+.pc input[type=text]{margin-top:8px;font:700 17px var(--fb);letter-spacing:.08em;text-transform:uppercase}
+.msg{margin-top:10px;font-size:14px;min-height:1.4em}.msg.bad{color:var(--accent)}.msg.good{color:var(--ok)}
+.pc details{margin-top:14px;font-size:14px;color:var(--muted)}.pc summary{cursor:pointer;font-weight:700}.pc details .btn{margin-top:8px}.pc details label{margin-top:12px}
+.dv{margin-top:16px;font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dv code{color:var(--ink)}
+.free{margin-top:16px;padding-top:16px;border-top:1px solid var(--line);text-align:center;font-size:13px;color:var(--muted)}
+.btn.wide{display:block;width:100%;padding:14px 18px;font-size:16px;text-align:center;text-decoration:none}
+@media(max-width:800px){.app{display:block}main{padding:64px 14px 100px}
+ aside{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;z-index:20;flex-direction:row;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);border-right:0;gap:0}
+ aside .logo,aside .cs,aside .th,aside .pp{display:none}.nb{flex:1;flex-direction:column;gap:0;padding:6px 2px;font-size:10px;text-align:center}.nb i{font-size:20px}.nb:hover{transform:none}}
+
+#own{position:fixed;inset:0;z-index:70;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);overflow-y:auto;display:flex;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 14px max(32px,env(safe-area-inset-bottom,0px))}
+#own .pc{max-width:540px}#own h2{margin:0 0 4px;font-size:18px}#own p{margin:6px 0;color:var(--muted);font-size:14px}
+#own .oc{border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+#own label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:12px 0 4px}
+#own input[type=password],#own input[type=date]{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit}
+#own .btn{margin:10px 8px 0 0}#own a .btn{margin-right:0}
+#own #ocode{font:600 13px/1.4 ui-monospace,Consolas,monospace;word-break:break-all;background:var(--bg);border:1px dashed var(--gold);border-radius:10px;padding:12px;margin-top:8px;user-select:all}
+#own .hist{font-size:13px;color:var(--muted);margin:8px 0 0;padding:0;list-style:none}#own .hist li{padding:6px 0;border-top:1px solid var(--line)}
+.olink{background:none;border:0;color:var(--muted);font:12px var(--fb);text-decoration:underline;cursor:pointer;padding:4px}
+</style></head><body><div class="app"><aside id="side"></aside><main id="main"></main></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const KEY="sf1";let subs=[];try{subs=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){}
+const blank=()=>({id:Date.now()+"",name:"",grade:"9",text:"",ctx:"",notes:null,cards:null,known:[],quiz:null,exam:null,best:{quiz:null,exam:null},chat:[]});
+let cur=blank(),sample=null,canImg=false;
+const S={tab:"home",imgs:[],busy:false,err:"",qi:0,qa:{},qs:0,fi:0,flipped:false,ea:{},left:0,timer:null,memo:false,marks:null,open:{}};
+function persist(){if(!cur.text&&!cur.notes&&!cur.name)return;if(!subs.find(s=>s.id===cur.id)){if(!isPro()&&subs.length>=lim("subjects"))return;subs.unshift(cur)}try{localStorage.setItem(KEY,JSON.stringify(subs))}catch(e){}}
+/* OLLAMA BACKEND (Colab tunnel) */
+let ol={on:false,url:"",model:"qwen3:8b"};try{ol={...ol,...JSON.parse(localStorage.getItem("sfol"))}}catch(e){}
+const olSave=()=>{try{localStorage.setItem("sfol",JSON.stringify(ol))}catch(e){}};
+const olUrl=()=>{let u=String(ol.url||"").trim().replace(/\/+$/,"");if(u&&!/^https?:\/\//i.test(u))u="https://"+u;return u};
+const olModel=()=>String(ol.model||"").trim()||"qwen3:8b";
+const olOn=()=>!!(ol.on&&olUrl());
+async function olRaw(path,body){let r;
+ try{r=await fetch(olUrl()+path,body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{})}
+ catch(e){throw new Error("Can’t reach your Ollama tunnel. Check the link, and that the Colab cell is still running. Shared page links can block outside servers, so use the installed app or the downloaded copy.")}
+ if(!r.ok){let t="";try{t=(await r.json()).error||""}catch(_){}if(r.status===403)throw new Error("The server refused the request (403). Check the Colab cell’s OLLAMA_ORIGINS and host-header settings.");if(/not found/i.test(t))throw new Error("The server doesn’t have that model. Pull it in Colab first. ("+t+")");throw new Error("Ollama error "+r.status+(t?": "+t:""))}
+ return r}
+async function olChat(messages,json){
+ const r=await olRaw("/api/chat",{model:olModel(),messages,stream:true,think:false,...(json?{format:"json"}:{}),options:{num_ctx:16384,num_predict:6000,temperature:.6}});
+ const rd=r.body.getReader(),dc=new TextDecoder();let buf="",out="";
+ const eat=l=>{if(!l.trim())return;let j;try{j=JSON.parse(l)}catch(e){return}if(j.error)throw new Error("Ollama: "+j.error);out+=j.message?.content||""};
+ for(;;){const{done,value}=await rd.read();if(done)break;buf+=dc.decode(value,{stream:true});const ls=buf.split("\n");buf=ls.pop();ls.forEach(eat)}
+ eat(buf);return out.replace(/<think>[\s\S]*?(<\/think>|$)/g,"").trim()}
+const jparse=t=>{try{return JSON.parse(t)}catch(e){const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a>=0&&b>a){try{return JSON.parse(t.slice(a,b+1))}catch(_){}}throw new Error("The model’s reply wasn’t valid JSON. Try again, or use a larger model.")}};
+const b64=b=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result).split(",")[1]);f.onerror=rej;f.readAsDataURL(b)});
+async function aiJson(p,imgs){
+ const hasI=imgs&&imgs.length&&imgs[0] instanceof Blob;
+ if(olOn()){const m={role:"user",content:p+"\n\nReply with a single valid JSON object only, no markdown."};if(hasI)m.images=await Promise.all(imgs.map(b64));return jparse(await olChat([m],true))}
+ if(!sample)throw{message:"The AI isn’t available in this view. Open the page signed in to claude.ai, or connect Ollama with the 🦙 button."};
+ const o={cache:false};if(hasI&&canImg)o.images=imgs;return sample.json(p,o)}
+const need=(v,m)=>{if(!Array.isArray(v)||!v.length)throw new Error(m||"The model’s reply was incomplete. Try again.");return v};
+const fixQ=qs=>need((qs||[]).filter(q=>q&&q.q&&(q.type==="fill"||q.type==="tf"?q.answer!=null:Array.isArray(q.options)&&q.options.length>1&&Number.isInteger(+q.answer))).map(q=>({...q,answer:q.type==="fill"||q.type==="tf"?q.answer:+q.answer,explanation:q.explanation||""})),"The questions came back incomplete. Try again.");
+const aiExam=p=>ai(p).then(e=>{const m="The exam came back incomplete. Try again.";
+ e.mcq=need((e.mcq||[]).filter(q=>q&&q.q&&Array.isArray(q.options)&&q.options.length>1&&Number.isInteger(+q.answer)).map(q=>({...q,answer:+q.answer,explanation:q.explanation||""})),m);
+ e.structured=need((e.structured||[]).filter(x=>x&&Array.isArray(x.parts)&&x.parts.length).map(x=>({...x,parts:x.parts.map((p,i)=>({...p,label:p.label||"abcdefgh"[i]||String(i+1),marks:Math.max(1,+p.marks||1),memo:p.memo||""}))})),m);
+ e.title=e.title||"Mock exam";return e});
+
+(async()=>{await 0;await loadLic();try{sample=await claude.use("sample");if(sample){try{canImg=!!(await sample.limits()).images}catch(e){}}}catch(e){}render();if(!isPro())openPay("",true)})();
+const TABS=[["home","🏠","Home"],["add","➕","Curriculum"],["notes","📝","Notes"],["cards","🃏","Flashcards"],["quiz","🎯","Practice"],["exam","⏱️","Exam"],["ask","💬","Ask AI"]];
+function go(t){S.tab=t;S.err="";render()}
+function render(){
+ $("#side").innerHTML=`<div class="logo">Study<em>Flair</em></div><div class="cs">${esc(cur.name||"New subject")} · Gr ${esc(cur.grade)}</div>${pill()}`+TABS.map(([k,i,l])=>`<button class="nb ${S.tab===k?"on":""}" data-t="${k}"><i>${i}</i>${l}${lockedTab(k)?" 🔒":""}</button>`).join("");
+ $("#side").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>go(b.dataset.t));
+ const pp=$("#side .pp");if(pp)pp.onclick=()=>{if(isOwner())openOwner();else openPay("")};updatePb();
+ const m=$("#main");m.innerHTML=`<div class="pg" id="pg"></div>`;({home:vHome,lib:vHome,add:vAdd,notes:vNotes,cards:vCards,quiz:vQuiz,exam:vExam,ask:vAsk}[S.tab])($("#pg"))}
+function ring(p,sz=120){const r=48,c=2*Math.PI*r;return `<svg class="ring" width="${sz}" height="${sz}" viewBox="0 0 120 120"><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--gold)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c*p/100} ${c}" transform="rotate(-90 60 60)"/><text x="60" y="68" text-anchor="middle">${Math.round(p)}%</text></svg>`}
+const dots=`<span class="dots"><span>●</span><span>●</span><span>●</span></span>`;
+const SYS=`You are an expert teacher for grades 7 to 12 creating study material strictly from the given curriculum. Match the grade level. Reply with JSON only.`;
+const ctxP=()=>`Grade: ${cur.grade}${cur.name?`\nSubject: ${cur.name}`:""}\nCurriculum:\n${(cur.text||cur.ctx||"").slice(0,30000)}${S.imgs.length?"\n(see attached images too)":""}`;
+const hasCtx=()=>cur.text.trim()||cur.ctx||S.imgs.length;
+const ai=p=>aiJson(p,S.imgs.map(i=>i.blob));
+async function job(fn,key){S.busy=key;S.err="";render();try{await fn();persist()}catch(e){S.err=e.message||"Something went wrong. Try again."}S.busy=false;render()}
+function gate(){if(!hasCtx()){S.err="Add your curriculum first.";go("add");return true}}
+const wait=t=>`<div class="card empty">✨ ${t}<br>${dots}</div>`;
+const none=(t,id,b)=>`<div class="card empty">${t}<br><br><button class="btn" id="${id}">${b}</button>${S.err?`<div class="err">${esc(S.err)}</div>`:""}</div>`;
+
+/* LICENCE · M-PESA TERM PASS
+   A pass is a token signed by the owner's private key. The app only holds the public key, so it can check
+   a pass (offline too) but nobody can make one. Each pass is tied to one device ID and ends on a date. */
+const CF=window.SF_CONFIG||{};
+const CFG={price:100,currency:"KES",payTo:"0757364644",whatsapp:"254757364644",publicKey:"",allowFree:true,...CF,
+ free:{notes:1,cards:1,quiz:2,quizQuestions:5,ask:5,exam:0,subjects:1,...(CF.free||{})}};
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const DEV=(()=>{let d=lsGet("sfdev");if(!/^[A-HJ-NP-Z2-9]{8}$/.test(d||"")){const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";d=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>A[x%32]).join("");lsSet("sfdev",d)}return d})();
+const devShow=DEV.slice(0,4)+"-"+DEV.slice(4);
+const now=()=>{const t=Date.now(),l=+lsGet("sfseen")||0;if(t>l&&(!l||t-l<45*864e5))lsSet("sfseen",String(t));return Math.max(t,l)}; /* a phone clock set back can't revive an old pass */
+const dstr=ms=>new Date(ms).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+const b64b=s=>{s=String(s).replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+let LIC=null,U={};try{U=JSON.parse(lsGet("sfu")||"{}")||{}}catch(e){}
+const isPro=()=>!!(LIC&&LIC.e>now());
+const used=f=>+U[f]||0,lim=f=>+CFG.free[f]||0,left=f=>isPro()?Infinity:Math.max(0,lim(f)-used(f)),canUse=f=>left(f)>0;
+const spend=f=>{if(isPro())return;U[f]=used(f)+1;lsSet("sfu",JSON.stringify(U))};
+const lockedTab=k=>k==="exam"&&!isPro()&&!(lim("exam")>0);
+const subjFull=()=>!isPro()&&!subs.find(s=>s.id===cur.id)&&subs.length>=lim("subjects");
+function guard(f,what){if(canUse(f))return true;openPay(isPro()?"":"You’ve used your free "+what+".");return false}
+async function readToken(tok){
+ const [p,s,...x]=String(tok||"").replace(/\s+/g,"").split(".");
+ if(!p||!s||x.length)throw new Error("That code looks incomplete. Copy the whole code.");
+ if(!CFG.publicKey)throw new Error("Payments aren’t switched on for this app yet.");
+ if(!crypto.subtle)throw new Error("This browser can’t check codes. Open the app from its https link or install it.");
+ let ok=false,d=null;
+ try{const k=await crypto.subtle.importKey("spki",b64b(CFG.publicKey),{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
+  ok=await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},k,b64b(s),new TextEncoder().encode(p));
+  const a=new TextDecoder().decode(b64b(p)).split("|");d={d:a[0],e:parseInt(a[1],36),t:a[2]||"Term pass",c:a[3]||"",o:a[4]==="1"}}catch(e){ok=false}
+ if(!ok||!d||!(d.e>0))throw new Error("That code isn’t valid. Check it was copied in full.");
+ return d}
+async function activate(tok){const d=await readToken(tok);
+ if(d.d!==DEV)throw new Error("That code was made for a different device. Your device ID is "+devShow+".");
+ if(!(d.e>now()))throw new Error("That pass ended on "+dstr(d.e)+(d.t?" ("+d.t+")":"")+". Pay for the current term to get a new code.");
+ lsSet("sflic",String(tok).replace(/\s+/g,""));LIC=d;return d}
+async function loadLic(){const t=lsGet("sflic");if(!t)return;try{const d=await readToken(t);if(d.d===DEV)LIC=d}catch(e){}}
+const pb=document.createElement("button");pb.id="pb";document.body.append(pb);
+pb.onclick=()=>{tp.hidden=true;op.hidden=true;if(isOwner()){openOwner();return}openPay("")};
+const isOwner=()=>!!(LIC&&LIC.o&&isPro());
+const updatePb=()=>{pb.textContent=isOwner()?"👑 Owner":isPro()?"⭐ Pro":"🔓 Free";pb.className=isPro()?"pro":"";pb.title=isOwner()?"Owner copy: everything unlocked":isPro()?"Term pass active until "+dstr(LIC.e):"Unlock with a term pass"};
+const pill=()=>isOwner()?`<div class="pp pro"><b>👑 Owner copy</b>Everything unlocked</div>`:isPro()?`<div class="pp pro"><b>⭐ Term pass</b>Until ${dstr(LIC.e)}</div>`:`<div class="pp"><b>Free version</b>Tap to unlock · ${esc(CFG.currency)} ${CFG.price}</div>`;
+function planCard(){
+ if(isOwner())return `<div class="card plan pro"><div><span class="chip">👑 Owner copy</span><h2>Everything is unlocked</h2><p>No payment, no limits, no expiry on this device.</p></div></div>`;
+ if(isPro()){const dl=Math.max(1,Math.ceil((LIC.e-now())/864e5));return `<div class="card plan pro"><div><span class="chip">✅ Term pass active</span><h2>${esc(LIC.t||"Term pass")}</h2><p>Everything is unlocked until <b>${dstr(LIC.e)}</b> · ${dl} day${dl==1?"":"s"} left</p></div></div>`}
+ const exp=LIC&&LIC.e<=now(),f=[["notes","📝 Notes"],["cards","🃏 Cards"],["quiz","🎯 Practice"],["ask","💬 Tutor"]].filter(([k])=>lim(k)>0);
+ return `<div class="card plan ${exp?"exp":""}"><div>${exp?`<span class="chip" style="background:var(--accent);color:#fff">Pass ended</span><h2>Your ${esc(LIC.t||"term")} pass ended on ${dstr(LIC.e)}</h2><p>Renew for this term to unlock everything again.</p>`:`<span class="chip s">Free version</span><h2>Try it free, unlock it for the term</h2><p>${esc(CFG.currency)} ${CFG.price} per school term for unlimited notes, cards, exams and tutor chat.</p>`}
+ <div class="use">${f.map(([k,l])=>`<span class="chip s">${l} ${Math.min(used(k),lim(k))}/${lim(k)}</span>`).join("")}</div></div><button class="btn gold" id="hpay">${exp?"Renew":"Unlock"} · ${esc(CFG.currency)} ${CFG.price}</button></div>`}
+/* The pay screen: shown on launch and whenever a free limit is reached */
+const openPay=(reason,launch)=>{S.pay={reason:reason||"",launch:!!launch,done:null};drawPay()};
+const closePay=()=>{S.pay=null;drawPay();render()};
+const canClose=()=>CFG.allowFree||isPro();
+const freeBits=()=>{const f=CFG.free,n=(k,a,b)=>lim(k)>0?lim(k)+" "+(lim(k)>1?b:a):"";return [n("notes","notes set","notes sets"),n("cards","flashcard deck","flashcard decks"),lim("quiz")>0?lim("quiz")+" practice round"+(lim("quiz")>1?"s":"")+" of "+f.quizQuestions+" questions":"",n("ask","tutor message","tutor messages"),n("subjects","saved subject","saved subjects")].filter(Boolean).join(" · ")};
+const waHref=()=>"https://wa.me/"+CFG.whatsapp+"?text="+encodeURIComponent(`Hello, I have paid ${CFG.currency} ${CFG.price} for the Study Flair term pass.\nMy device ID: ${devShow}\n\nM-PESA message:\n`);
+function drawPay(){
+ let el=$("#pay");
+ if(!S.pay){if(el)el.remove();document.body.style.overflow="";return}
+ if(!el){el=document.createElement("div");el.id="pay";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","Unlock Study Flair");document.body.append(el)}
+ document.body.style.overflow="hidden";el.scrollTop=0;
+ const P=S.pay;
+ if(P.done){el.innerHTML=`<div class="pc" style="text-align:center"><div style="font-size:56px">🎉</div><h1>You’re in!</h1><p style="color:var(--muted);margin:0 0 18px">Your <b style="color:var(--ink)">${esc(P.done.t||"term")}</b> pass is active until <b style="color:var(--ink)">${dstr(P.done.e)}</b>. Everything is unlocked.</p><button class="btn gold wide" id="pd">Start studying →</button></div>`;$("#pd").onclick=closePay;return}
+ const ready=!!CFG.publicKey,cl=canClose(),exp=LIC&&LIC.e<=now();
+ const num=`<div class="num"><b>${esc(CFG.payTo)}</b><button class="btn ghost" id="pcp" style="padding:6px 12px;font-size:13px">Copy</button></div>`;
+ const body=!ready?`<div class="pr">Payments aren’t switched on for this copy of the app yet.</div>`
+  :`<ol class="steps"><li><div>Open <b>M-PESA</b> and choose <b>Send Money</b>. Send exactly <b>${esc(CFG.currency)} ${CFG.price}</b> to:${num}</div></li>
+   <li><div>Tap the button to send us your payment message on WhatsApp.<a class="btn ok wide" id="wa" target="_blank" rel="noopener" href="#" style="margin-top:8px">💬 Send proof on WhatsApp</a></div></li>
+   <li><div>We reply with your code. Paste it here:<textarea id="ac" style="min-height:64px;margin-top:8px" placeholder="Paste your code"></textarea><button class="btn gold wide" id="au" style="margin-top:8px">Activate</button><div class="msg" id="pm" role="status"></div></div></li></ol>`;
+ el.innerHTML=`<div class="pc">${cl?`<button class="x" id="px" aria-label="Close">✕</button>`:""}<div class="eyebrow">Study Flair · Term pass</div><h1>${exp?"Renew your term pass":"Unlock Study Flair"}</h1>
+ ${P.reason?`<div class="pr">${esc(P.reason)}</div>`:""}
+ <div class="price"><b>${esc(CFG.currency)} ${CFG.price}</b><span>per school term · pay once, use all term</span></div>
+ <ul class="perks"><li>Unlimited notes, flashcards and practice questions</li><li>Timed 50-mark mock exams with marking</li><li>Unlimited AI tutor chat</li><li>Save as many subjects as you like</li></ul>
+ ${body}<div class="dv">Your device ID <code>${devShow}</code><button class="btn ghost" id="pdv" style="padding:4px 10px;font-size:12px">Copy</button><button class="olink" id="pown" style="margin-left:auto">Owner login</button></div>
+ ${cl?`<div class="free"><button class="btn ghost" id="pfree">${P.launch?"Continue with the free version":"Maybe later"}</button><div style="margin-top:8px">${freeBits()?"Free: "+esc(freeBits())+".":""}</div></div>`:""}</div>`;
+ const pm=(t,bad)=>{const m=$("#pm");if(m){m.textContent=t;m.className="msg "+(bad?"bad":"good")}};
+ $("#px")&&($("#px").onclick=closePay);$("#pfree")&&($("#pfree").onclick=closePay);
+ $("#pcp")&&($("#pcp").onclick=async e=>{await copy(CFG.payTo);e.target.textContent="Copied ✓"});
+ $("#pdv").onclick=async e=>{await copy(devShow);e.target.textContent="Copied ✓"};
+ $("#pown").onclick=()=>{S.pay=null;drawPay();openOwner()};
+ $("#wa")&&($("#wa").href=waHref());
+ const run=async(btn,fn)=>{btn.disabled=true;pm("Checking…");try{S.pay.done=await fn();drawPay();updatePb()}catch(err){pm(err.message||"Something went wrong. Try again.",true);btn.disabled=false}};
+ $("#au")&&($("#au").onclick=()=>{if(!$("#ac").value.trim())return pm("Paste your activation code first.",true);run($("#au"),()=>activate($("#ac").value))})}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&S.pay&&!S.pay.done&&canClose())closePay()});
+/* OWNER LOGIN · inside the app (replaces the old separate owner.html)
+   Your signing key is stored encrypted in config.js and only opens with your password. It is held in memory
+   after you unlock, never saved on the device. The app itself only ever holds the public key. */
+const OW={priv:null,enc:new TextEncoder(),GRACE:+CFG.graceDays>=0?+CFG.graceDays:7,TERMS:Array.isArray(CF.terms)?CF.terms:[],
+ b64:b=>btoa(String.fromCharCode(...new Uint8Array(b))),
+ un64:s=>b64b(s),
+ b64u:b=>OW.b64(b).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""),
+ endMs:t=>Date.parse(t.end+"T23:59:59+03:00")+OW.GRACE*864e5,
+ async kdf(pass,salt,usage){const base=await crypto.subtle.importKey("raw",OW.enc.encode(pass),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:250000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,usage)},
+ async open(pass){const v=CF.vault;if(!v||!v.c)throw new Error("No owner key found in config.js.");
+  const raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:OW.un64(v.i)},await OW.kdf(pass,OW.un64(v.s),["decrypt"]),OW.un64(v.c));
+  OW.priv=await crypto.subtle.importKey("pkcs8",raw,{name:"ECDSA",namedCurve:"P-256"},true,["sign"])},
+ async mint(dev,e,label,mp,owner){const p=OW.b64u(OW.enc.encode([dev,e.toString(36),label,mp||"",owner?"1":""].join("|")));
+  const sig=await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},OW.priv,OW.enc.encode(p));return p+"."+OW.b64u(sig)},
+ hist(){let h=[];try{h=JSON.parse(lsGet("sfissued")||"[]")}catch(e){}return h}};
+
+function openOwner(){tp.hidden=true;op.hidden=true;S.own={};drawOwner()}
+function closeOwner(){S.own=null;OW.priv=null;drawOwner();render();updatePb()}
+function drawOwner(){
+ let el=$("#own");
+ if(!S.own){if(el)el.remove();if(!S.pay)document.body.style.overflow="";return}
+ if(!el){el=document.createElement("div");el.id="own";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","Owner login");document.body.append(el)}
+ document.body.style.overflow="hidden";el.scrollTop=0;
+ if(!OW.priv){
+  el.innerHTML=`<div class="pc"><button class="x" id="ox" aria-label="Close">✕</button><div class="eyebrow">Study Flair</div><h1>👑 Owner login</h1><p>Enter your owner password to make codes and unlock this device.</p>
+   <input type="password" id="opw" autocomplete="current-password" placeholder="Owner password" style="margin-top:12px"><button class="btn gold wide" id="oun" style="margin-top:12px">Unlock</button><div class="msg" id="olst" role="status"></div></div>`;
+  $("#ox").onclick=closeOwner;$("#opw").focus();
+  const go=async()=>{const m=$("#olst");m.className="msg";m.textContent="Unlocking…";$("#oun").disabled=true;
+   try{await OW.open($("#opw").value);drawOwner()}catch(e){m.className="msg bad";m.textContent=e&&e.message&&/No owner key/.test(e.message)?e.message:"Wrong password.";$("#oun").disabled=false}};
+  $("#oun").onclick=go;$("#opw").onkeydown=e=>{if(e.key==="Enter")go()};return}
+ const T=OW.TERMS,auto=T.findIndex(t=>OW.endMs(t)>=Date.now());
+ const opts=T.map((t,i)=>`<option value="${i}" ${i===auto?"selected":""}>${esc(t.label)} · until ${dstr(OW.endMs(t))}</option>`).join("")+`<option value="c" ${auto<0?"selected":""}>Other (choose a date)</option>`;
+ const h=OW.hist();
+ el.innerHTML=`<div class="pc"><button class="x" id="ox" aria-label="Close">✕</button><div class="eyebrow">Study Flair</div><h1>👑 Owner</h1><p>Only you should see this. Closing it locks it again.</p>
+  <div class="oc"><h2>1 · Give a learner their code</h2><p>When a learner pays, they tap <b>Send proof on WhatsApp</b>. Check the money reached your M-PESA, then paste their WhatsApp message here.</p>
+   <label>Their message (or just their device ID)</label><textarea id="omsg" placeholder="Hello, I have paid KES ${CFG.price} for the Study Flair term pass.&#10;My device ID: K7QM-2XDA"></textarea>
+   <label>Term</label><select id="otrm">${opts}</select>
+   <div id="ocus" ${auto<0?"":"hidden"}><label>Last day of access</label><input type="date" id="oexd"></div>
+   <button class="btn ok" id="omk">Make code</button><div class="msg" id="omst" role="status">${auto<0?"All the terms in config.js have ended. Pick “Other” and choose a date, or add next year’s terms.":""}</div>
+   <div id="oout" hidden><div id="ocode"></div><button class="btn gold" id="ocp">Copy code</button><a id="owa" target="_blank" rel="noopener"><button class="btn ghost" type="button">Reply on WhatsApp</button></a></div></div>
+  <div class="oc"><h2>2 · Your owner copy</h2><p>Makes <b>this device</b> unlimited and free: every feature, no payment, no expiry. Do this on each phone or computer you use, from the same website address as the app.</p>
+   ${isOwner()?`<div class="msg good">✓ This device is already an owner copy.</div>`:`<button class="btn gold" id="oow">Unlock this device as owner</button><div class="msg" id="oost" role="status"></div>`}</div>
+  <div class="oc"><h2>Codes you have given</h2><ul class="hist">${h.length?h.map(x=>`<li><b>${esc(x.dev)}</b> · ${esc(x.term)} · until ${dstr(x.e)}${x.mp?" · M-PESA "+esc(x.mp):""}<br>${dstr(x.at)}</li>`).join(""):"<li>None yet.</li>"}</ul></div>
+  <div class="oc"><h2>Change password</h2><p>This downloads a new <code>config.js</code>. Upload it over the old one on your website. Use at least 10 characters.</p>
+   <input type="password" id="onp" autocomplete="new-password" placeholder="New password"><button class="btn ghost" id="ocpw">Download new config.js</button><div class="msg" id="opst" role="status"></div></div>
+  <button class="btn ghost wide" id="olock">Lock and close</button></div>`;
+ $("#ox").onclick=closeOwner;$("#olock").onclick=closeOwner;
+ const cs=()=>$("#ocus").hidden=$("#otrm").value!=="c";$("#otrm").onchange=cs;cs();
+ $("#omk").onclick=async()=>{const st=$("#omst");st.className="msg";
+  try{const t=$("#omsg").value.toUpperCase();
+   const m=t.match(/DEVICE\s*ID\W{0,6}([A-Z0-9]{4})-?([A-Z0-9]{4})/)||t.match(/\b([A-HJ-NP-Z2-9]{4})-([A-HJ-NP-Z2-9]{4})\b/)||t.replace(/\s/g,"").match(/^([A-HJ-NP-Z2-9]{4})-?([A-HJ-NP-Z2-9]{4})$/);
+   if(!m)throw new Error("I can’t find a device ID in that. It looks like K7QM-2XDA and is in the learner’s message.");
+   const dev=m[1]+m[2];if(!/^[A-HJ-NP-Z2-9]{8}$/.test(dev))throw new Error("That device ID has letters that can’t occur (I, O, 0 or 1). Ask the learner to copy it from the app.");
+   const mp=((t.match(/\b([A-Z0-9]{10})\s+CONFIRMED/)||t.match(/M-?PESA\s*CODE\W{0,4}([A-Z0-9]{10})\b/)||[])[1])||"";
+   let e,label;if($("#otrm").value==="c"){if(!$("#oexd").value)throw new Error("Choose the last day of access.");e=Date.parse($("#oexd").value+"T23:59:59+03:00");label="Term pass"}else{const tm=T[+$("#otrm").value];e=OW.endMs(tm);label=tm.label}
+   if(!(e>Date.now()))throw new Error("That term has already ended. Choose another.");
+   const hh=OW.hist(),dup=mp&&hh.find(x=>x.mp===mp&&x.dev.replace("-","")!==dev);
+   const tok=await OW.mint(dev,e,label,mp,false);
+   hh.unshift({dev:dev.slice(0,4)+"-"+dev.slice(4),term:label,e,mp,at:Date.now()});lsSet("sfissued",JSON.stringify(hh.slice(0,300)));
+   $("#ocode").textContent=tok;$("#oout").hidden=false;
+   $("#owa").href="https://wa.me/?text="+encodeURIComponent("Thank you! Your Study Flair pass is ready ("+label+").\nOpen the app, tap the 🔓 Free button, paste this code in the box and tap Activate:\n\n"+tok);
+   st.className="msg good";st.textContent="✓ Code made for "+dev.slice(0,4)+"-"+dev.slice(4)+", valid until "+dstr(e)+"."+(dup?" ⚠️ That M-PESA code was already used for another device ("+dup.dev+"). Check before you send it.":"")+(!mp?" (No M-PESA code found in the message.)":"")}
+  catch(err){st.className="msg bad";st.textContent=err.message;$("#oout").hidden=true}};
+ $("#ocp").onclick=async()=>{await copy($("#ocode").textContent);$("#ocp").textContent="Copied ✓";setTimeout(()=>{const b=$("#ocp");if(b)b.textContent="Copy code"},1500)};
+ $("#oow")&&($("#oow").onclick=async()=>{const st=$("#oost");st.className="msg";
+  try{const tok=await OW.mint(DEV,4102444800000,"Owner copy","",true);lsSet("sflic",tok);
+   if(lsGet("sflic")!==tok)throw new Error("This browser won’t save data here. Open the app from your website address, not from a file.");
+   await loadLic();updatePb();render();drawOwner()}
+  catch(e){st.className="msg bad";st.textContent=e.message}});
+ $("#ocpw").onclick=async()=>{const st=$("#opst"),np=$("#onp").value;st.className="msg";
+  try{if(np.length<10)throw new Error("Use at least 10 characters.");
+   const raw=await crypto.subtle.exportKey("pkcs8",OW.priv),salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+   const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},await OW.kdf(np,salt,["encrypt"]),raw);
+   const nv=JSON.stringify({s:OW.b64(salt),i:OW.b64(iv),c:OW.b64(ct)});
+   const r=await fetch("config.js",{cache:"no-store"});if(!r.ok)throw new Error("Couldn’t read config.js from your website.");
+   const src=await r.text();if(!/vault:\s*\{[^}]*\}/.test(src))throw new Error("The vault line wasn’t found in config.js.");
+   const out=src.replace(/vault:\s*\{[^}]*\}/,()=>"vault: "+nv);
+   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([out],{type:"text/javascript"}));a.download="config.js";a.click();
+   st.className="msg good";st.textContent="✓ Downloaded. Upload it over the old config.js, then use the new password."}
+  catch(e){st.className="msg bad";st.textContent=e.message}};
+}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&S.own)closeOwner()});
+
+
+/* THEMES */
+const PAL={
+ flair:{n:"Fade & Flair",c:"#EBC15E",a:"#FF6B58"},
+ ocean:{n:"Ocean",c:"#4FD1C5",a:"#F6A04D",d:{bg:"#08141C",surface:"#0F2230",line:"#1F4258",gold:"#4FD1C5",accent:"#F6A04D",blue:"#63B3ED"},l:{bg:"#EDF7F8",surface:"#FFFFFF",line:"#C5E0E3",gold:"#1FA89B",accent:"#D9742A",blue:"#2B6CB0"}},
+ forest:{n:"Forest",c:"#A3D977",a:"#F2C14E",d:{bg:"#0C150F",surface:"#14231A",line:"#264232",gold:"#A3D977",accent:"#F2C14E",blue:"#7FC8A9"},l:{bg:"#F1F6EF",surface:"#FFFFFF",line:"#D0DEC9",gold:"#6FA83A",accent:"#C47A12",blue:"#2F7D5B"}},
+ sunset:{n:"Sunset",c:"#FFA94D",a:"#FF5E78",d:{bg:"#170F14",surface:"#241721",line:"#43283C",gold:"#FFA94D",accent:"#FF5E78",blue:"#B794F4"},l:{bg:"#FBF3EE",surface:"#FFFFFF",line:"#EBD6CB",gold:"#E0791A",accent:"#D93A5A",blue:"#7B4FC9"}},
+ berry:{n:"Berry",c:"#E879F9",a:"#FB7185",d:{bg:"#130E1D",surface:"#1E1530",line:"#3A2A5A",gold:"#E879F9",accent:"#FB7185",blue:"#A5B4FC"},l:{bg:"#F7F1FB",surface:"#FFFFFF",line:"#E2D3EF",gold:"#B21FC4",accent:"#E11D48",blue:"#5B4FD6"}},
+ slate:{n:"Slate",c:"#CBD5E1",a:"#64748B",d:{bg:"#0F1115",surface:"#181B21",line:"#2D323B",gold:"#CBD5E1",accent:"#94A3B8",blue:"#E2E8F0"},l:{bg:"#F4F4F5",surface:"#FFFFFF",line:"#D4D4D8",gold:"#3F3F46",accent:"#18181B",blue:"#52525B"}}
+};
+let th={p:"flair",m:"auto"};try{th={...th,...JSON.parse(localStorage.getItem("sfth"))}}catch(e){}
+function applyTheme(){const r=document.documentElement,dk=th.m==="dark"||(th.m==="auto"&&matchMedia("(prefers-color-scheme:dark)").matches);
+ if(th.m==="auto")delete r.dataset.theme;else r.dataset.theme=th.m;
+ ["bg","surface","line","gold","accent","blue","gold-ink"].forEach(k=>r.style.removeProperty("--"+k));
+ const p=PAL[th.p],v=p&&(dk?p.d:p.l);if(v){Object.entries(v).forEach(([k,x])=>r.style.setProperty("--"+k,x));r.style.setProperty("--gold-ink",dk?"#0B1116":"#FFFFFF")}}
+const tb=document.createElement("button"),tp=document.createElement("div");tb.id="tb";tb.textContent="🎨";tb.title="Themes";tp.id="tp";tp.hidden=true;document.body.append(tb,tp);
+function drawTP(){tp.innerHTML=`<b>Choose a theme</b><div class="sw">${Object.entries(PAL).map(([k,p])=>`<button class="swb ${th.p===k?"on":""}" data-k="${k}" style="--c:${p.c};--c2:${p.a}" title="${p.n}"></button>`).join("")}</div><div class="seg">${[["auto","Auto"],["light","Light"],["dark","Dark"]].map(([k,l])=>`<button class="${th.m===k?"on":""}" data-m="${k}">${l}</button>`).join("")}</div>`;
+ const sv=()=>{try{localStorage.setItem("sfth",JSON.stringify(th))}catch(e){}applyTheme();drawTP()};
+ tp.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{th.p=b.dataset.k;sv()});tp.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{th.m=b.dataset.m;sv()})}
+tb.onclick=()=>{tp.hidden=!tp.hidden;drawTP()};applyTheme();
+/* OLLAMA PANEL */
+const ob=document.createElement("button"),op=document.createElement("div");ob.id="ob";ob.textContent="🦙";ob.title="Ollama on Colab";op.id="op";op.hidden=true;document.body.append(ob,op);
+const olLive=()=>{ob.classList.toggle("live",olOn());ob.title=olOn()?"Ollama on Colab: ON":"Ollama on Colab"};
+const olScript=()=>`# Study Flair · Ollama backend. Run this cell and keep it running while you study.
+import os, re, subprocess, threading, time
+
+MODEL = "${olModel().replace(/[^\w.:\/-]/g,"")}"
+
+def sh(cmd):
+    subprocess.run(cmd, shell=True, check=True)
+
+print("Installing Ollama and cloudflared (about a minute)...")
+sh("apt-get -qq install -y zstd")
+sh("curl -fsSL https://ollama.com/install.sh | sh")
+sh("wget -q https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -O /usr/local/bin/cloudflared && chmod +x /usr/local/bin/cloudflared")
+
+env = dict(os.environ, OLLAMA_ORIGINS="*", OLLAMA_HOST="127.0.0.1:11434")
+subprocess.Popen(["ollama", "serve"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+time.sleep(6)
+
+print("Downloading model", MODEL, "...")
+sh(f"ollama pull {MODEL}")
+
+tunnel = subprocess.Popen(
+    ["cloudflared", "tunnel", "--url", "http://127.0.0.1:11434", "--http-host-header", "127.0.0.1:11434"],
+    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+url = None
+for line in tunnel.stdout:
+    m = re.search(r"https://[a-z0-9-]+[.]trycloudflare[.]com", line)
+    if m:
+        url = m.group(0)
+        break
+if not url:
+    raise RuntimeError("The tunnel did not start. Run the cell again.")
+threading.Thread(target=lambda: [None for _ in tunnel.stdout], daemon=True).start()
+
+print("\\n✅ Ready. Paste this link into Study Flair (🦙 button), then tap Test:\\n")
+print(url)
+print("\\nKeep this cell running. Stopping it disconnects the app.")
+while True:
+    time.sleep(60)
+`;
+const nbLines=t=>t.split("\n").map((l,i,a)=>i<a.length-1?l+"\n":l);
+const olNotebook=()=>({cells:[
+ {cell_type:"markdown",metadata:{},source:nbLines("# Study Flair · Ollama backend\n1. **Runtime → Change runtime type → T4 GPU** (much faster).\n2. Run the cell below and leave it running.\n3. Copy the `https://….trycloudflare.com` link it prints into Study Flair (🦙 button) and tap **Test**.\n\nThe link changes every time you restart the cell.")},
+ {cell_type:"code",metadata:{},source:nbLines(olScript()),outputs:[],execution_count:null}],
+ metadata:{accelerator:"GPU",colab:{name:"StudyFlair_Ollama.ipynb",gpuType:"T4"},kernelspec:{name:"python3",display_name:"Python 3"},language_info:{name:"python"}},nbformat:4,nbformat_minor:5});
+async function saveFile(name,data){
+ try{const dl=await claude.use("downloads");if(dl){await dl.save({filename:name,data});return true}}catch(e){}
+ try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download=name;document.body.append(a);a.click();a.remove();return true}catch(e){return false}}
+let olMsg="";
+function drawOP(){
+ op.innerHTML=`<b>Ollama on Colab</b><p class="why" style="margin:4px 0 10px">Run the AI on your own Colab GPU instead of the built-in one.</p>
+ <label class="tg"><input type="checkbox" id="oon" ${ol.on?"checked":""}> Use Ollama for all AI features</label>
+ <label style="margin-top:10px">Tunnel link</label><input type="text" id="ou" value="${esc(ol.url)}" placeholder="https://….trycloudflare.com">
+ <label style="margin-top:8px">Model</label><input type="text" id="om" value="${esc(ol.model)}" placeholder="qwen3:8b">
+ <div class="row" style="margin-top:10px"><button class="btn gold" id="ot">Test</button><button class="btn ghost" id="od">📓 Colab notebook</button><button class="btn ghost" id="oc">Copy code</button></div>
+ <div class="why" id="os">${esc(olMsg)}</div>
+ <details><summary>How to set it up</summary><ol><li>Tap <b>Colab notebook</b> and upload it at colab.research.google.com (File → Upload), or paste <b>Copy code</b> into a new cell.</li><li>Set the runtime to a T4 GPU, then run the cell.</li><li>Paste the <code>trycloudflare.com</code> link above and tap <b>Test</b>.</li></ol>Set the model above before downloading the notebook. Good picks: <code>qwen3:8b</code> (default), <code>llama3.2:3b</code> (faster, weaker), <code>qwen2.5:7b</code>. Photos need a vision model such as <code>llama3.2-vision</code>.</details>`;
+ const st=t=>{olMsg=t;$("#os").textContent=t};
+ $("#oon").onchange=e=>{ol.on=e.target.checked;olSave();olLive();if(ol.on&&!olUrl())st("Paste your tunnel link below, then tap Test.")};
+ $("#ou").oninput=e=>{ol.url=e.target.value;olSave();olLive()};
+ $("#om").oninput=e=>{ol.model=e.target.value;olSave()};
+ $("#ot").onclick=async()=>{if(!olUrl())return st("Paste the tunnel link first.");st("Testing…");
+  try{const d=await(await olRaw("/api/tags")).json(),names=(d.models||[]).map(m=>m.name),want=olModel();
+   ol.url=olUrl();$("#ou").value=ol.url;
+   if(names.some(n=>n===want||n===want+":latest")){ol.on=true;$("#oon").checked=true;olSave();olLive();st("✅ Connected. "+want+" is ready.")}
+   else{olSave();st("⚠️ Connected, but "+want+" isn’t on that server. Available: "+(names.join(", ")||"none")+".")}}
+  catch(e){st(e.message)}};
+ $("#od").onclick=async()=>{const ok=await saveFile("StudyFlair_Ollama.ipynb",JSON.stringify(olNotebook(),null,1));st(ok?"📓 Notebook saved. In Colab: File → Upload notebook, then run the cell.":"Couldn’t save a file here. Use “Copy code” instead.")};
+ $("#oc").onclick=async()=>{await copy(olScript());st("Copied. Paste it into a new Colab cell and run it.")}}
+ob.onclick=()=>{tp.hidden=true;op.hidden=!op.hidden;if(!op.hidden)drawOP()};
+const tbOld=tb.onclick;tb.onclick=()=>{op.hidden=true;tbOld()};
+olLive();
+
+
+/* LIBRARY */
+function subsGrid(m){
+ m.innerHTML=`<div class="grid">${subs.map(s=>`<div class="card sub ${s.id===cur.id?"on":""}" data-id="${s.id}"><button class="del" data-d="${s.id}" title="Delete">✕</button><span class="chip">Grade ${esc(s.grade)}</span><h3>${esc(s.name||"Untitled")}</h3>
+ ${s.notes?`<span class="chip s">notes ✓</span>`:""}${s.cards?`<span class="chip s">${(s.known||[]).length}/${s.cards.length} cards</span>`:""}${s.best.quiz!=null?`<span class="chip s">quiz ${s.best.quiz}%</span>`:""}${s.best.exam!=null?`<span class="chip s">exam ${s.best.exam}%</span>`:""}</div>`).join("")}
+ <div class="card sub empty" id="new" style="display:flex;align-items:center;justify-content:center;border-style:dashed;margin:0"><b>＋ New subject</b></div></div>`;
+ m.querySelectorAll(".sub[data-id]").forEach(c=>c.onclick=e=>{if(e.target.dataset.d)return;cur=subs.find(s=>s.id===c.dataset.id);S.imgs=[];S.qi=0;S.fi=0;S.qa={};go(cur.notes?"notes":"add")});
+ m.querySelectorAll(".del").forEach(b=>b.onclick=()=>{if(confirm("Delete this subject?")){subs=subs.filter(s=>s.id!==b.dataset.d);if(cur.id===b.dataset.d)cur=blank();try{localStorage.setItem(KEY,JSON.stringify(subs))}catch(e){}render()}});
+ $("#new").onclick=()=>{if(!isPro()&&subs.length>=lim("subjects"))return openPay("The free version keeps "+lim("subjects")+" saved subject"+(lim("subjects")>1?"s":"")+".");cur=blank();S.imgs=[];S.quiz=null;go("add")}}
+function nextStep(){
+ if(!cur.notes&&!(cur.text||"").trim()&&!cur.ctx)return{t:"Add your curriculum",d:"Paste your syllabus or drop a photo of it to get started.",f:()=>go("add")};
+ if(!cur.notes)return{t:"Generate your notes",d:"Turn your curriculum into clear study notes.",f:()=>{S.tab="notes";genNotes()}};
+ if(!cur.cards)return{t:"Make flashcards",d:"Quick cards for the key terms and facts.",f:()=>{go("cards");genCards()}};
+ const left=cur.cards.length-(cur.known||[]).length;
+ if(left>0)return{t:"Review "+left+" flashcard"+(left>1?"s":""),d:(cur.known||[]).length+" of "+cur.cards.length+" mastered so far.",f:()=>go("cards")};
+ if(!cur.quiz)return{t:"Try practice questions",d:"Test yourself with mixed question types.",f:()=>{go("quiz");genQuiz()}};
+ if(cur.best.exam==null)return{t:"Sit a mock exam",d:"A timed 50-mark paper, marked for you.",f:()=>go("exam")};
+ return{t:"Practise again",d:"Best so far: quiz "+(cur.best.quiz??"–")+"%, exam "+cur.best.exam+"%.",f:()=>go("quiz")}}
+function vHome(m){
+ const h=new Date().getHours(),hi=h<12?"Good morning":h<18?"Good afternoon":"Good evening";
+ const known=subs.reduce((a,s)=>a+(s.known||[]).length,0),cards=subs.reduce((a,s)=>a+(s.cards||[]).length,0);
+ const bq=subs.map(s=>s.best.quiz).filter(x=>x!=null),be=subs.map(s=>s.best.exam).filter(x=>x!=null);
+ const aiOn=olOn(),aiTxt=aiOn?"Ollama connected · "+esc(olModel()):sample?"Using the built-in AI":"AI not connected";
+ const has=!!(cur.name||cur.notes||cur.text),ns=has?nextStep():null;
+ const T=[["add","📎","Add curriculum","Paste text, a PDF, Word file or photos."],["notes","📝","Notes","Sections with examples and exam tips."],["cards","🃏","Flashcards","Flip, then mark what you know."],["quiz","🎯","Practice","Multiple choice, true/false and fill-ins."],["exam","⏱️","Mock exam","Timed 50-mark paper with marking."],["ask","💬","Ask AI","Chat with a tutor about any topic."]];
+ m.innerHTML=`<div class="hero"><div class="eyebrow">Study Flair</div><h1>${hi} 👋</h1><p>Turn your curriculum into notes, flashcards, practice questions and mock exams.</p>
+ <div class="aiS ${aiOn?"on":""}"><i></i><span>${aiTxt}</span><button class="btn ghost" id="hai">${aiOn?"Settings":"Connect AI"}</button></div></div>
+ ${planCard()}
+ ${ns?`<div class="card cont"><div><span class="chip">${esc(cur.name||"New subject")} · Grade ${esc(cur.grade)}</span><h2>${esc(ns.t)}</h2><p>${esc(ns.d)}</p></div><button class="btn gold" id="hgo">Continue →</button></div>`:`<div class="card cont"><div><h2>Start your first subject</h2><p>Add your curriculum and Study Flair builds everything else from it.</p></div><button class="btn gold" id="hgo">Add curriculum →</button></div>`}
+ <div class="stats"><div class="stat"><b>${subs.length}</b><span>Subjects</span></div><div class="stat"><b>${known}/${cards}</b><span>Cards mastered</span></div><div class="stat"><b>${bq.length?Math.max(...bq)+"%":"–"}</b><span>Best quiz</span></div><div class="stat"><b>${be.length?Math.max(...be)+"%":"–"}</b><span>Best exam</span></div></div>
+ <div class="hd"><h2>Jump to</h2></div><div class="tiles">${T.map(([k,i,t,d])=>`<button class="tile" data-t="${k}"><i>${i}</i><div><b>${t}</b><span>${d}</span>${lockedTab(k)?`<span class="lk">🔒 Term pass</span>`:""}</div></button>`).join("")}</div>
+ <div class="hd"><h2>Your subjects</h2><small>Saved on this device</small></div><div id="sg"></div>`;
+ subsGrid($("#sg"));
+ $("#hgo").onclick=()=>ns?ns.f():go("add");
+ $("#hai").onclick=()=>{tp.hidden=true;op.hidden=false;drawOP()};$("#hpay")&&($("#hpay").onclick=()=>openPay(""));
+ m.querySelectorAll(".tile").forEach(b=>b.onclick=()=>go(b.dataset.t))}
+
+/* ADD */
+function vAdd(m){
+ m.innerHTML=`<div class="card"><h2>Add your curriculum</h2><p style="color:var(--muted);margin:6px 0 14px">Paste text or screenshots (Ctrl/⌘+V), or drop photos of your syllabus.</p>
+ <div class="row"><div class="g"><label>Subject name</label><input type="text" id="nm" value="${esc(cur.name)}" placeholder="e.g. Grade 9 Biology"></div>
+ <div class="g"><label>Grade</label><select id="g">${[7,8,9,10,11,12].map(g=>`<option ${cur.grade==g?"selected":""}>${g}</option>`).join("")}</select></div></div>
+ <div style="margin-top:12px"><label>Curriculum text</label><textarea id="tx" placeholder="Paste topics, learning outcomes or textbook content…">${esc(cur.text)}</textarea></div>
+ <div class="drop" id="drop">📎 Click or drop curriculum files (PDF, Word, TXT) or photos<br><small>You can also paste screenshots with Ctrl/⌘+V</small></div><input type="file" id="f" accept="image/*,.pdf,.docx,.txt,.md,.csv,.rtf" multiple hidden>
+ ${S.fmsg?`<div class="why">${esc(S.fmsg)}</div>`:""}<div class="thumbs">${S.imgs.map((i,n)=>`<div><img src="${i.url}"><b data-n="${n}">×</b></div>`).join("")}</div>
+ ${S.imgs.length?`<div class="why">Photos are used for generating but aren’t saved with the subject.${canImg||olOn()?"":" Photos can’t be read in this view, so paste the text instead."}</div>`:""}
+ ${subjFull()?`<div class="why">The free version keeps ${lim("subjects")} saved subject${lim("subjects")>1?"s":""}, so this one won’t be saved. Unlock the term pass to save more.</div>`:""}
+ <div class="row" style="margin-top:14px"><button class="btn" id="go">Generate notes →</button><button class="btn ghost" id="sv">💾 Save subject</button></div>${S.err?`<div class="err">${esc(S.err)}</div>`:""}</div>`;
+ $("#nm").oninput=e=>{cur.name=e.target.value;persist()};$("#g").onchange=e=>{cur.grade=e.target.value;persist()};$("#tx").oninput=e=>{cur.text=e.target.value;persist()};
+ const f=$("#f"),d=$("#drop");d.onclick=()=>f.click();f.onchange=()=>addImgs([...f.files]);
+ d.ondragover=e=>{e.preventDefault();d.classList.add("hot")};d.ondragleave=()=>d.classList.remove("hot");d.ondrop=e=>{e.preventDefault();addImgs([...e.dataTransfer.files])};
+ m.querySelectorAll(".thumbs b").forEach(b=>b.onclick=()=>{S.imgs.splice(+b.dataset.n,1);render()});
+ $("#sv").onclick=()=>{if(!cur.name)cur.name="Untitled subject";persist();$("#sv").textContent="✓ Saved"};
+ $("#go").onclick=()=>{if(gate())return;S.tab="notes";genNotes()}}
+const loadJs=u=>new Promise((r,j)=>{const s=document.createElement("script");s.src=u;s.onload=r;s.onerror=()=>j(new Error("Couldn’t load the reader for this file type."));document.head.appendChild(s)});
+async function readDoc(f){const n=f.name.toLowerCase();
+ if(/\.(txt|md|csv|rtf)$/.test(n))return await f.text();
+ if(n.endsWith(".docx")){if(!window.mammoth)await loadJs("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js");return (await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value}
+ if(n.endsWith(".pdf")){const B="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";if(!window.pdfjsLib)await loadJs(B+"pdf.min.js");pdfjsLib.GlobalWorkerOptions.workerSrc=B+"pdf.worker.min.js";const d=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let t="";for(let i=1;i<=d.numPages;i++){const c=await(await d.getPage(i)).getTextContent();t+=c.items.map(x=>x.str).join(" ")+"\n"}return t}
+ throw new Error("Can’t read "+f.name+". Use PDF, Word (.docx), TXT or photos.")}
+async function addImgs(fs){
+ fs.filter(f=>f.type.startsWith("image/")).forEach(f=>S.imgs.push({blob:f,url:URL.createObjectURL(f)}));
+ for(const f of fs.filter(f=>!f.type.startsWith("image/"))){S.fmsg="Reading "+f.name+"…";render();
+  try{const t=(await readDoc(f)).trim();if(!t)throw new Error("No readable text in "+f.name+". For scanned PDFs, upload photos of the pages instead.");cur.text+=(cur.text?"\n\n":"")+"--- "+f.name+" ---\n"+t;S.fmsg="✓ Added "+f.name+" ("+t.length.toLocaleString()+" characters)";persist()}
+  catch(e){S.fmsg=e.message||"Couldn’t read "+f.name}}
+ render()}
+document.addEventListener("paste",e=>{if(S.tab!=="add")return;const fs=[...(e.clipboardData?.files||[])];if(fs.length){e.preventDefault();addImgs(fs)}});
+
+/* NOTES */
+const genNotes=()=>guard("notes","notes")&&job(async()=>{const n=await ai(`${SYS}\n${ctxP()}\n\nWrite clear study notes. JSON: {"title":str,"topics":"paragraph listing every topic covered","sections":[{"heading":str,"points":[str],"example":str,"tip":"exam tip or common mistake"}]}. 5-8 sections.`);
+ need(n.sections,"The notes came back incomplete. Try again.");n.sections.forEach(x=>{x.points=Array.isArray(x.points)?x.points:[String(x.points||"")]});n.title=n.title||"Study notes";cur.notes=n;cur.ctx=n.topics||cur.text;if(!cur.name)cur.name=n.title;spend("notes")},"notes");
+function vNotes(m){
+ if(S.busy==="notes")return m.innerHTML=wait("Reading your curriculum and writing notes…");
+ if(!cur.notes){m.innerHTML=none("No notes yet.","g1","Generate notes");$("#g1").onclick=()=>{if(!gate())genNotes()};return}
+ const n=cur.notes;m.innerHTML=`<div class="card"><span class="chip">Grade ${esc(cur.grade)}</span><h2 style="margin:8px 0 4px">${esc(n.title)}</h2><p class="why">Tap a section to open its example and tip.</p>
+ ${n.sections.map((s,i)=>`<div class="sec ${S.open[i]?"open":""}" data-i="${i}"><h3>${esc(s.heading)}</h3><ul>${s.points.map(p=>`<li>${esc(p)}</li>`).join("")}</ul>
+ <div class="more">${s.example?`<div class="ex"><b>Example:</b> ${esc(s.example)}</div>`:""}${s.tip?`<div class="ex"><b>Tip:</b> ${esc(s.tip)}</div>`:""}</div></div>`).join("")}
+ <div class="row"><button class="btn gold" id="a">🃏 Make flashcards</button><button class="btn" id="b">🎯 Practice</button><button class="btn ghost" id="c">Regenerate</button></div></div>`;
+ m.querySelectorAll(".sec").forEach(s=>s.onclick=()=>{S.open[s.dataset.i]=!S.open[s.dataset.i];s.classList.toggle("open")});
+ $("#a").onclick=()=>{go("cards");if(!cur.cards)genCards()};$("#b").onclick=()=>{go("quiz");if(!cur.quiz)genQuiz()};$("#c").onclick=genNotes}
+
+/* FLASHCARDS */
+const genCards=()=>guard("cards","flashcard deck")&&job(async()=>{cur.cards=need(((await ai(`${SYS}\n${ctxP()}\n\nCreate 16 flashcards (key terms, definitions, formulas, facts). Keep each short. JSON: {"cards":[{"front":str,"back":str}]}`)).cards||[]).filter(c=>c&&c.front&&c.back),"The flashcards came back incomplete. Try again.");cur.known=[];S.fi=0;S.flipped=false;spend("cards")},"cards");
+const deck=()=>cur.cards.map((c,i)=>i).filter(i=>!cur.known.includes(i));
+function vCards(m){
+ if(S.busy==="cards")return m.innerHTML=wait("Making your flashcards…");
+ if(!cur.cards){m.innerHTML=none("No flashcards yet.","g1","Generate flashcards");$("#g1").onclick=()=>{if(!gate())genCards()};return}
+ const d=deck(),k=cur.known.length,t=cur.cards.length;
+ if(!d.length){m.innerHTML=`<div class="card empty"><h2>🎉 All ${t} cards mastered!</h2><br><div class="row" style="justify-content:center"><button class="btn gold" id="r">Restart deck</button><button class="btn ghost" id="n">New cards</button></div></div>`;$("#r").onclick=()=>{cur.known=[];persist();S.fi=0;render()};$("#n").onclick=genCards;return}
+ if(S.fi>=d.length)S.fi=0;const c=cur.cards[d[S.fi]];
+ m.innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><h2>Flashcards</h2><span class="chip">${k}/${t} mastered</span></div><div class="bar"><i style="width:${k/t*100}%"></i></div>
+ <div class="flip ${S.flipped?"on":""}" id="fl"><div class="in"><div class="fc">${esc(c.front)}</div><div class="fc b">${esc(c.back)}</div></div></div>
+ <div class="hint">Tap card to flip · ← review again · → got it · ${d.length} left</div><br>
+ <div class="row" style="justify-content:center"><button class="btn ghost" id="ag">↻ Review again</button><button class="btn ok" id="ok">✓ Got it</button><button class="btn ghost" id="sh">🔀 Shuffle</button></div></div>`;
+ const next=()=>{S.flipped=false;render()};
+ $("#fl").onclick=()=>{S.flipped=!S.flipped;$("#fl").classList.toggle("on")};
+ $("#ok").onclick=()=>{cur.known.push(d[S.fi]);persist();next()};
+ $("#ag").onclick=()=>{S.fi=(S.fi+1)%d.length;next()};
+ $("#sh").onclick=()=>{cur.cards=cur.cards.map(x=>x);const o=d.map(i=>cur.cards[i]);S.fi=Math.floor(Math.random()*d.length);next()}}
+document.addEventListener("keydown",e=>{if(S.tab!=="cards"||!cur.cards||/INPUT|TEXTAREA/.test(e.target.tagName))return;
+ if(e.key===" "){e.preventDefault();$("#fl")?.click()}else if(e.key==="ArrowRight")$("#ok")?.click();else if(e.key==="ArrowLeft")$("#ag")?.click()});
+
+/* PRACTICE */
+S.qn=10;S.diff="Mixed";S.qk={};
+const TL={mcq:"Multiple choice",tf:"True / False",fill:"Fill in the blank"},LV={recall:"Recall",apply:"Apply",analyse:"Analyse",scenario:"Scenario",code:"Code reading"};
+const qCap=()=>isPro()?20:Math.max(1,lim("quizQuestions")),qCount=()=>Math.min(S.qn,qCap());
+const norm=s=>String(s??"").toLowerCase().replace(/[^a-z0-9+\-#.\s]/g," ").replace(/\s+/g," ").trim();
+const nq=q=>q.type==="tf"?{...q,options:["True","False"],ans:(q.answer===true||String(q.answer).toLowerCase()==="true")?0:1}:{...q,ans:q.answer};
+const qCtl=()=>`<div class="row" style="margin:12px 0;text-align:left"><div class="g"><label>Questions</label><select id="qn">${[5,10,15,20].map(n=>`<option value="${n}" ${n>qCap()?"disabled":""} ${qCount()==n?"selected":""}>${n}${n>qCap()?" 🔒":""}</option>`).join("")}</select></div><div class="g"><label>Difficulty</label><select id="df">${["Mixed","Easy","Medium","Hard"].map(n=>`<option ${S.diff==n?"selected":""}>${n}</option>`).join("")}</select></div></div>${isPro()?"":`<div class="why" style="margin:-4px 0 10px;text-align:left">Free version: up to ${qCap()} questions a round. The term pass allows 20.</div>`}`;
+const qBind=()=>{$("#qn")&&($("#qn").onchange=e=>S.qn=+e.target.value);$("#df")&&($("#df").onchange=e=>S.diff=e.target.value)};
+const genQuiz=()=>guard("quiz","practice rounds")&&job(async()=>{cur.quiz=fixQ((await ai(`${SYS}\n${ctxP()}\n\nCreate ${qCount()} practice questions covering the whole curriculum. Difficulty: ${S.diff}. Use a deliberate VARIETY of question types: about 50% "mcq" (4 options), 20% "tf" (a statement, answer true or false), 30% "fill" (a one-word/short-phrase answer; include "accepted" alternative spellings or synonyms). Also vary the thinking level across: recall, apply, analyse, scenario (real-life situation, Kenyan context where suitable), code (read a short code or pseudocode snippet and predict the result; only if the curriculum involves programming). Never repeat a question idea. JSON: {"questions":[{"type":"mcq"|"tf"|"fill","level":"recall"|"apply"|"analyse"|"scenario"|"code","q":str,"options":[4 strings, mcq only],"answer":mcq index 0-3 | true/false | string for fill,"accepted":[str],"explanation":str}]}`)).questions);S.qi=0;S.qa={};S.qk={};S.qs=0;spend("quiz")},"quiz");
+function vQuiz(m){
+ if(S.busy==="quiz")return m.innerHTML=wait("Writing practice questions…");
+ if(!cur.quiz){m.innerHTML=`<div class="card empty">No questions yet.${qCtl()}<button class="btn" id="g1">Generate questions</button>${S.err?`<div class="err">${esc(S.err)}</div>`:""}</div>`;qBind();$("#g1").onclick=()=>{if(!gate())genQuiz()};return}
+ const Q=cur.quiz,n=Q.length;
+ if(S.qi>=n){const p=Math.round(S.qs/n*100);if(cur.best.quiz==null||p>cur.best.quiz){cur.best.quiz=p;persist()}
+  m.innerHTML=`<div class="card empty"><h2>${p>=80?"Brilliant! 🌟":p>=50?"Good effort 👍":"Keep going 💪"}</h2>${ring(p,150)}<p>${S.qs} of ${n} correct · best ${cur.best.quiz}%</p>${qCtl()}<div class="row" style="justify-content:center"><button class="btn ghost" id="r">Retry</button><button class="btn" id="nw">New questions</button></div></div>`;
+  qBind();$("#r").onclick=()=>{S.qi=0;S.qa={};S.qk={};S.qs=0;render()};$("#nw").onclick=genQuiz;return}
+ const q=nq(Q[S.qi]),a=S.qa[S.qi],done=S.qk[S.qi]!==undefined,ok=S.qk[S.qi];
+ const body=q.type==="fill"?`<div class="row"><div class="g" style="flex:4"><input type="text" id="fa" ${done?"disabled":""} value="${esc(done?a:"")}" placeholder="Type your answer…"></div>${done?"":`<button class="btn" id="ck">Check</button>`}</div>${done&&!ok?`<div class="why">Correct answer: <b>${esc(q.answer)}</b></div>`:""}`
+  :q.options.map((o,j)=>`<button class="opt ${!done?"":j===q.ans?"right":j===a?"wrong":""}" ${done?"disabled":""} data-j="${j}">${q.type==="tf"?"":"ABCD"[j]+". "}${esc(o)}</button>`).join("");
+ m.innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><span class="chip">Question ${S.qi+1}/${n}</span><span class="chip s">Score ${S.qs}</span></div><div class="bar"><i style="width:${S.qi/n*100}%"></i></div>
+ <span class="chip s">${TL[q.type||"mcq"]}</span>${LV[q.level]?`<span class="chip s">${LV[q.level]}</span>`:""}
+ <h3 style="font-size:21px;margin:8px 0 10px;white-space:pre-wrap">${esc(q.q)}</h3>${body}
+ ${done?`<div class="why">${ok?"✅ Correct! ":"❌ Not quite. "}${esc(q.explanation)}</div><button class="btn gold" id="nx">${S.qi+1<n?"Next →":"See results"}</button>`:""}</div>`;
+ const fin=(good,pick)=>{S.qa[S.qi]=pick;S.qk[S.qi]=good;if(good)S.qs++;render()};
+ m.querySelectorAll(".opt").forEach(b=>b.onclick=()=>fin(+b.dataset.j===q.ans,+b.dataset.j));
+ if($("#ck")){$("#ck").onclick=()=>{const raw=$("#fa").value;if(!raw.trim())return;const v=norm(raw);fin([q.answer,...(q.accepted||[])].some(x=>{x=norm(x);return x&&(v===x||(x.length>3&&v.includes(x)))}),raw)};$("#fa").onkeydown=e=>{if(e.key==="Enter")$("#ck").click()};$("#fa").focus()}
+ $("#nx")&&($("#nx").onclick=()=>{S.qi++;render()})}
+
+/* EXAM */
+const genExam=()=>{if(!guard("exam","mock exam"))return;clearInterval(S.timer);S.memo=false;S.marks=null;S.ea={};S.ma={};return job(async()=>{cur.exam=await aiExam(`${SYS}\n${ctxP()}\n\nCreate a full mock exam paper worth EXACTLY 50 marks for a grade ${cur.grade} learner:\nSECTION A: 10 multiple-choice questions, 1 mark each (10 marks), mixed difficulty, 4 options each.\nSECTION B: 4 structured questions worth EXACTLY 40 marks in total (about 10 marks each). Each has a short stem or real-life scenario (Kenyan context where suitable) and parts (a), (b), (c)... with marks per part. VARY the command words and styles across parts: state, define, explain, differentiate/compare, convert or calculate, trace code or predict output, write pseudocode or code, draw/describe a diagram, justify/evaluate.\nJSON: {"title":str,"minutes":number,"mcq":[{"q":str,"options":[4 strings],"answer":0-3,"explanation":str}],"structured":[{"q":str,"parts":[{"label":"a","q":str,"marks":number,"memo":"model answer with marking points"}]}]}`);
+ S.left=(cur.exam.minutes||60)*60;S.timer=setInterval(tick,1000);spend("exam")},"exam")};
+const tick=()=>{S.left--;const t=$("#tm");if(t)t.textContent=fmt(S.left);if(S.left<=0){clearInterval(S.timer);S.memo=true;render()}};
+const fmt=s=>`${String(Math.floor(Math.max(s,0)/60)).padStart(2,"0")}:${String(Math.max(s,0)%60).padStart(2,"0")}`;
+const flatP=()=>cur.exam.structured.flatMap(s=>s.parts),mcqOk=()=>cur.exam.mcq.filter((q,i)=>S.ma[i]===q.answer).length,sTot=()=>flatP().reduce((a,p)=>a+p.marks,0);
+const sGot=()=>S.marks?S.marks.reduce((a,x,i)=>a+Math.min(+x.score||0,flatP()[i]?.marks||0),0):0;
+async function mark(btn){btn.disabled=true;btn.textContent="Marking…";S.err="";
+ try{const P=flatP();const r=await aiJson(`You are a fair, encouraging examiner marking a grade ${cur.grade} student. Mark each answer against its memo; give partial marks for correct points. Blank answers get 0. Reply JSON only: {"results":[{"score":number (not above marks),"feedback":"1-2 sentences: what was right and what to improve"}]} with exactly ${P.length} results in order.\n`+JSON.stringify(P.map((p,i)=>({question:p.q,marks:p.marks,memo:p.memo,student:S.ea[i]||""}))),{cache:false});
+  if(!Array.isArray(r.results))throw new Error("Marking failed. Try again.");S.marks=P.map((_,i)=>r.results[i]||{score:0,feedback:"No feedback returned."});const tot=cur.exam.mcq.length+sTot(),pc=Math.round((mcqOk()+sGot())/tot*100);if(cur.best.exam==null||pc>cur.best.exam){cur.best.exam=pc;persist()}}
+ catch(e){S.err=e.message||"Marking failed. Try again."}render()}
+function vExam(m){
+ if(S.busy==="exam")return m.innerHTML=wait("Setting your 50-mark exam paper…");
+ if((!cur.exam||!cur.exam.mcq)&&!canUse("exam")){m.innerHTML=`<div class="card empty"><div style="font-size:42px">🔒</div><h2>Mock exams come with the term pass</h2><p>A timed 50-mark paper: Section A multiple choice plus Section B structured questions, marked for you.</p><button class="btn gold" id="g1">Unlock for ${esc(CFG.currency)} ${CFG.price}</button></div>`;$("#g1").onclick=()=>openPay("Mock exams come with the term pass.");return}
+ if(!cur.exam||!cur.exam.mcq){m.innerHTML=none("Sit a timed 50-mark paper: Section A multiple choice (10) + Section B structured questions (40).","g1","Start mock exam");$("#g1").onclick=()=>{if(!gate())genExam()};return}
+ const e=cur.exam,aT=e.mcq.length,bT=sTot(),tot=aT+bT,got=mcqOk()+sGot();let n=0;
+ m.innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(e.title)}</h2>${S.memo?`<span class="chip">${tot} marks</span>`:`<span class="timer" id="tm">${fmt(S.left)}</span>`}</div>
+ ${S.memo?`<div style="text-align:center">${ring(got/tot*100,130)}<b>${got} / ${tot} marks</b><div class="why">Section A: ${mcqOk()}/${aT} ${S.marks?`· Section B: ${sGot()}/${bT}`:"· Section B: tap “Mark my answers”"}</div></div>`:""}
+ <h3 style="margin:18px 0 8px;color:var(--gold)">SECTION A · Multiple choice (${aT} marks)</h3>
+ ${e.mcq.map((q,i)=>`<div class="q"><b>${i+1}. ${esc(q.q)}</b>${q.options.map((o,j)=>`<button class="opt ${S.memo?(j===q.answer?"right":j===S.ma[i]?"wrong":""):S.ma[i]===j?"sel":""}" ${S.memo?"disabled":""} data-i="${i}" data-j="${j}">${"ABCD"[j]}. ${esc(o)}</button>`).join("")}${S.memo?`<div class="why">💡 ${esc(q.explanation)}</div>`:""}</div>`).join("")}
+ <h3 style="margin:22px 0 8px;color:var(--gold)">SECTION B · Structured questions (${bT} marks)</h3>
+ ${e.structured.map((s,si)=>`<div class="sq"><p style="margin:0 0 10px;white-space:pre-wrap"><b>Question ${si+1}</b> <span class="chip">${s.parts.reduce((a,p)=>a+p.marks,0)} marks</span><br>${esc(s.q)}</p>${s.parts.map(p=>{const i=n++,r=S.marks?.[i];return `<div class="q"><span>(${esc(p.label)}) ${esc(p.q)}</span> <span class="chip s">${p.marks} mark${p.marks>1?"s":""}</span>
+ <textarea data-i="${i}" style="min-height:70px;margin-top:6px" ${S.memo?"readonly":""} placeholder="Your answer…">${esc(S.ea[i]||"")}</textarea>${r?`<div class="fb"><b>${Math.min(+r.score||0,p.marks)}/${p.marks}</b> · ${esc(r.feedback)}</div>`:""}${S.memo?`<div class="ex"><b>Memo:</b> ${esc(p.memo)}</div>`:""}</div>`}).join("")}</div>`).join("")}
+ <div class="row">${S.memo?(S.marks?"":`<button class="btn gold" id="mk">✍️ Mark my answers</button>`):`<button class="btn gold" id="sub">Submit paper</button>`}<button class="btn ghost" id="new">New paper</button></div>${S.err?`<div class="err">${esc(S.err)}</div>`:""}</div>`;
+ m.querySelectorAll("textarea").forEach(t=>t.oninput=()=>S.ea[t.dataset.i]=t.value);
+ m.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{S.ma[b.dataset.i]=+b.dataset.j;const y=scrollY;render();scrollTo(0,y)});
+ $("#sub")&&($("#sub").onclick=()=>{clearInterval(S.timer);S.memo=true;render();scrollTo(0,0)});$("#mk")&&($("#mk").onclick=()=>mark($("#mk")));$("#new").onclick=genExam}
+
+/* ASK */
+const rich=t=>t.split(/```(?:python|py)?\n?/).map((p,i)=>i%2?`<div class="code"><pre>${esc(p.replace(/\n$/,""))}</pre><div class="row"><button class="btn ghost cp" data-c="${esc(p)}">Copy</button></div></div>`:esc(p)).join("");
+const copy=async t=>{try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();try{document.execCommand("copy")}catch(_){}a.remove()}};
+function vAsk(m){
+ const sg=["Explain the hardest topic simply","Write Python code to practise this topic","Give me a tricky question","What mistakes do students make?"];
+ m.innerHTML=`<div class="card"><h2>Ask your tutor</h2><p class="why" style="margin:6px 0 0">Ask about any topic, or ask for code and use “Copy” on the code block.</p>${isPro()?"":`<span class="chip s" style="margin-top:8px">${left("ask")} free message${left("ask")==1?"":"s"} left</span>`}
+ <div id="chat" style="margin-top:12px">${cur.chat.length?cur.chat.map(c=>`<div class="m ${c.role==="user"?"u":"a"}">${c.role==="user"?esc(c.content):rich(c.content)}</div>`).join(""):`<div class="empty">Ask anything about ${esc(cur.name||"your curriculum")}.<br><br>${sg.map(s=>`<button class="btn ghost sg" style="margin:4px">${s}</button>`).join("")}</div>`}${S.busy==="ask"?`<div class="m a">${dots}</div>`:""}</div>
+ <div class="row"><div class="g" style="flex:4"><input type="text" id="q" placeholder="Type your question or a topic…"></div><button class="btn" id="send">Send</button></div>${S.err?`<div class="err">${esc(S.err)}</div>`:""}</div>`;
+ const c=$("#chat");c.scrollTop=c.scrollHeight;
+ m.querySelectorAll(".cp").forEach(b=>b.onclick=async()=>{await copy(b.dataset.c);b.textContent="Copied ✓"});
+ const send=async v=>{v=(v||$("#q").value).trim();if(!v||S.busy)return;if(!guard("ask","tutor messages"))return;cur.chat.push({role:"user",content:v});S.busy="ask";S.err="";render();
+  try{if(!sample&&!olOn())throw{message:"The tutor isn’t available in this view."};const sys=`You are a friendly, patient tutor for a grade ${cur.grade} student${cur.name?` studying ${cur.name}`:""}. Curriculum: ${cur.ctx||cur.text||"none given"}.\nExplain simply with examples, stay concise, be encouraging. When code helps, write complete Python in \`\`\`python fenced blocks with short comments, so it runs as-is in Google Colab. Otherwise use plain text.`;
+   const txt=olOn()?await olChat([{role:"system",content:sys},...cur.chat]):(await sample([{role:"user",content:sys},{role:"assistant",content:"Understood. Ready to help!"},...cur.chat],{cache:false})).text;cur.chat.push({role:"assistant",content:txt});spend("ask");persist()}
+  catch(e){S.err=e.message||"The tutor couldn’t answer.";cur.chat.pop()}S.busy=false;render()};
+ $("#send").onclick=()=>send();$("#q").onkeydown=e=>{if(e.key==="Enter")send()};m.querySelectorAll(".sg").forEach(b=>b.onclick=()=>send(b.textContent));$("#q").focus()}
+</script><script>
+/* Makes the app installable and lets it open offline. Needs https (or localhost); it quietly does nothing anywhere else. */
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./sw.js").catch(function () {});
+  });
+}
+</script>
+</body></html>
